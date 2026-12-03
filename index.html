@@ -1,871 +1,2811 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bookmarklet Favicon & HTML Packager</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        chrome: {
-                            bar: '#202124',
-                            hover: '#35363a',
-                            border: '#3c4043',
-                            text: '#e8eaed'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom checkerboard for transparent icon preview */
-        .checkerboard {
-            background-color: #1e293b;
-            background-image: 
-                linear-gradient(45deg, #334155 25%, transparent 25%), 
-                linear-gradient(-45deg, #334155 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, #334155 75%), 
-                linear-gradient(-45deg, transparent 75%, #334155 75%);
-            background-size: 12px 12px;
-            background-position: 0 0, 0 6px, 6px -6px, -6px 0;
-        }
-        /* Custom scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookmarklet Installer Builder</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --danger: #dc2626;
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Main workspace */
+    .workspace {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: minmax(380px, 500px) minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .col-right {
+      position: sticky;
+      top: 76px;
+    }
+
+    /* Cards */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fcfdff;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .panel-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Form controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label.field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea.code-input {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 104px;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    input:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Segmented control */
+    .segmented {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      gap: 2px;
+      width: 100%;
+    }
+
+    .segmented.compact {
+      width: auto;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover { color: var(--text); }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Theme swatches */
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .theme-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .theme-swatch:hover { transform: scale(1.08); }
+
+    .theme-swatch.active {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--text);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #1e293b;
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: transparent;
+      padding: 6px 10px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border-color: #fecaca;
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost:hover { background: #fef2f2; }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    /* Checkboxes */
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      margin-top: 2px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .check-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .check-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Collapsible details */
+    details.subtle-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 9px 12px;
+    }
+
+    details.subtle-details summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.subtle-details summary::-webkit-details-marker { display: none; }
+
+    details.subtle-details summary::after {
+      content: "▸";
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    details.subtle-details[open] summary::after { transform: rotate(90deg); }
+
+    .details-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    /* Icon dropzone */
+    .upload-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .upload-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 4px 0 2px;
+    }
+
+    .upload-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      display: inline-block;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0 5px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: #1e293b;
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+    }
+
+    /* Icon preview strip */
+    .icon-preview-grid {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 12px;
+      align-items: stretch;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .icon-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .icon-box-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .checkerboard {
+      background-color: #f1f5f9;
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .box-16 { width: 36px; height: 36px; }
+    .box-64 { width: 66px; height: 66px; }
+    .pixel-zoom { width: 64px; height: 64px; image-rendering: pixelated; display: block; }
+    .actual-16 { width: 16px; height: 16px; display: block; }
+    .empty-dot { font-size: 11px; color: #94a3b8; }
+
+    /* Simulated Chrome bookmarks bar */
+    .chrome-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chrome-bar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .theme-pill-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .theme-pill-toggle button {
+      border: none;
+      background: transparent;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .theme-pill-toggle button.active {
+      background: var(--text);
+      color: #ffffff;
+    }
+
+    .chrome-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #dadce0;
+      background: #ffffff;
+      color: #3c4043;
+      min-height: 36px;
+      overflow: hidden;
+    }
+
+    .chrome-bar.dark {
+      background: #202124;
+      border-color: #3c4043;
+      color: #e8eaed;
+    }
+
+    .chrome-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 7px;
+      border-radius: 14px;
+      font-size: 12px;
+      max-width: 100%;
+      background: rgba(60, 64, 67, 0.08);
+    }
+
+    .chrome-bar.dark .chrome-chip { background: rgba(232, 234, 237, 0.12); }
+
+    .chrome-chip.ghost {
+      opacity: 0.45;
+      background: transparent;
+    }
+
+    .chrome-chip-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 115px;
+    }
+
+    /* Slider */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Badge overlay box */
+    .badge-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .badge-controls {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      padding: 4px 8px;
+    }
+
+    .color-input-wrap input[type="color"] {
+      width: 24px;
+      height: 24px;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .color-input-wrap input[type="text"] {
+      border: none;
+      padding: 3px 2px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      box-shadow: none;
+    }
+
+    .color-input-wrap input[type="text"]:focus { box-shadow: none; }
+
+    .builder-only-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      white-space: nowrap;
+    }
+
+    /* Reorderable Install Methods List */
+    .method-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .method-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .method-item.is-recommended {
+      border-color: var(--accent-border);
+      background: #fafcff;
+    }
+
+    .method-item.is-disabled {
+      background: var(--surface-subtle);
+      opacity: 0.72;
+    }
+
+    .method-item.dragging {
+      opacity: 0.45;
+      border-style: dashed;
+      border-color: var(--accent);
+    }
+
+    .method-item.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    }
+
+    .drag-handle {
+      color: #94a3b8;
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 1px;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    .method-item .check-row {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .method-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rec-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .order-btn {
+      width: 22px;
+      height: 18px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 10px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .order-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .order-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* Right column: Direct Export Bar */
+    .quick-export-bar {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .quick-export-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 180px;
+    }
+
+    .quick-export-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .quick-export-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .quick-export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-drag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: var(--text);
+      border: 1.5px dashed var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: grab;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .live-drag-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .live-drag-pill:active { cursor: grabbing; }
+
+    .live-drag-pill .drag-icon-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Preview & Source panel */
+    .preview-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfdff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preview-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .preview-frame {
+      width: 100%;
+      height: 670px;
+      border: none;
+      display: block;
+      background: #f8fafc;
+    }
+
+    .source-viewer {
+      margin: 0;
+      padding: 16px;
+      height: 670px;
+      overflow: auto;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .adaptive-summary {
+      font-size: 12px;
+      color: #1e40af;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 14px;
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: #b91c1c; }
+
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+      .col-right { position: static; }
+      .preview-frame, .source-viewer { height: 580px; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-inner, .workspace { padding-left: 14px; padding-right: 14px; }
+      .icon-preview-grid { grid-template-columns: auto auto; }
+      .chrome-bar-wrap { grid-column: 1 / -1; }
+      .color-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen selection:bg-indigo-500 selection:text-white">
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl border border-emerald-400/30">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-        </svg>
-        <span id="toast-msg" class="text-sm font-medium">Copied to clipboard!</span>
-    </div>
-
-    <div class="max-w-6xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        
-        <!-- Header -->
-        <header class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
-            <div>
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-3">
-                    <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-                    100% Client-Side Utility
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Bookmarklet Favicon Packager</h1>
-                <p class="text-slate-400 text-sm sm:text-base mt-1">
-                    Convert any image to Base64 and package your bookmarklet into an importable HTML file.
-                </p>
-            </div>
-            
-            <!-- Live Chrome Bookmarks Bar Preview -->
-            <div class="bg-slate-900/90 border border-slate-800 p-3.5 rounded-2xl shadow-inner shrink-0">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-2">Live Icon Preview</span>
-                <div class="bg-chrome-bar border border-chrome-border rounded-lg px-3 py-1.5 flex items-center gap-2 min-w-[240px]">
-                    <!-- Fake existing bookmark -->
-                    <div class="flex items-center gap-1.5 px-2 py-1 rounded text-chrome-text/50 text-xs select-none">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
-                        <span>Tools</span>
-                    </div>
-                    <div class="h-4 w-[1px] bg-chrome-border"></div>
-                    <!-- Active Bookmarklet Preview -->
-                    <div id="bar-preview-pill" class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-chrome-hover text-chrome-text text-xs font-medium transition-all cursor-pointer shadow-sm">
-                        <svg id="bar-preview-placeholder" class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <img id="bar-preview-icon" src="" alt="Favicon" class="w-4 h-4 object-contain shrink-0 hidden">
-                        <span id="bar-preview-title" class="truncate max-w-[130px] hidden"></span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- Main Workspace Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- Left Column: Inputs (7 cols) -->
-            <div class="lg:col-span-7 space-y-6">
-                
-                <!-- Step 1: Image Upload & Resize -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <div class="flex items-center gap-2.5">
-                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold">1</span>
-                            <h2 class="text-lg font-semibold text-white">Upload Favicon Image</h2>
-                        </div>
-                        <button id="clear-icon-btn" type="button" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg transition items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            Clear
-                        </button>
-                    </div>
-
-                    <!-- Drag & Drop Zone -->
-                    <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/50 hover:bg-indigo-950/10 transition-all rounded-xl p-6 text-center cursor-pointer group">
-                        <input type="file" id="file-input" accept="image/*" class="hidden">
-                        <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
-                            
-                            <!-- 32x32 Icon Preview -->
-                            <div class="flex items-center gap-4 shrink-0 bg-slate-900 p-3 rounded-xl border border-slate-800">
-                                <div class="flex flex-col items-center">
-                                    <div class="w-12 h-12 rounded-lg checkerboard flex items-center justify-center border border-slate-700 shadow-inner relative overflow-hidden">
-                                        <canvas id="canvas-32" width="32" height="32" class="w-8 h-8 object-contain hidden"></canvas>
-                                        <span id="empty-32-label" class="text-[10px] text-slate-500 font-mono select-none">32×32</span>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 mt-1 font-mono">32×32 Icon</span>
-                                </div>
-                            </div>
-
-                            <!-- Upload Prompt -->
-                            <div class="text-left">
-                                <p class="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition">
-                                    Click to upload <span class="text-slate-400 font-normal">or drag &amp; drop your image here</span>
-                                </p>
-                                <p class="text-xs text-slate-400 mt-1">
-                                    Tip: Press <kbd class="px-1.5 py-0.5 text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">Ctrl+V</kbd> anywhere to paste an image!
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Icon Processing & Sharpening Controls -->
-                    <div class="mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-2">
-                            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-                                <input type="checkbox" id="auto-trim-toggle" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                                <span>Auto-Trim Padding / Margins</span>
-                            </label>
-                            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-                                <input type="checkbox" id="ico-container-toggle" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                                <span>Multi-Res <code class="text-indigo-300 font-mono">.ICO</code> (16×16 + 32×32)</span>
-                            </label>
-                        </div>
-
-                        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5 flex flex-col justify-center">
-                            <div class="flex items-center justify-between text-xs mb-1.5">
-                                <label for="sharpen-slider" class="font-medium text-slate-300">Edge Crispness (Unsharp Mask)</label>
-                                <span id="sharpen-val" class="font-mono text-indigo-400 text-[11px]">35%</span>
-                            </div>
-                            <input type="range" id="sharpen-slider" min="0" max="100" value="35"
-                                class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Step 2: Bookmarklet Code & Title -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
-                    <div class="flex items-center gap-2.5">
-                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold">2</span>
-                        <h2 class="text-lg font-semibold text-white">Bookmarklet Configuration</h2>
-                    </div>
-
-                    <!-- Caption / Title settings -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                        <div>
-                            <label for="bm-title" class="block text-xs font-medium text-slate-300 mb-1.5">
-                                Bookmark Caption (Optional)
-                            </label>
-                            <input type="text" id="bm-title" placeholder="Leave empty for icon-only..." disabled
-                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition">
-                        </div>
-                        <label class="flex items-center gap-2.5 bg-slate-950/80 border border-slate-800/80 px-3.5 py-2.5 rounded-xl cursor-pointer hover:border-slate-700 transition select-none">
-                            <input type="checkbox" id="icon-only-toggle" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                            <span class="text-xs font-medium text-slate-200">Icon-only mode (Blank caption)</span>
-                        </label>
-                    </div>
-
-                    <!-- JavaScript Code Input -->
-                    <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                            <label for="bm-code" class="block text-xs font-medium text-slate-300">
-                                JavaScript Code <span class="text-slate-500">(No character limit!)</span>
-                            </label>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
-                                    <input type="checkbox" id="clean-encode-toggle" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                                    <span>Clean &amp; HTML-safe encode</span>
-                                </label>
-                                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
-                                    <input type="checkbox" id="b64-wrapper-toggle" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                                    <span>Bulletproof Base64 Wrapper</span>
-                                </label>
-                                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
-                                    <input type="checkbox" id="cache-bust-toggle" checked class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700">
-                                    <span>Bust Chrome Icon Cache</span>
-                                </label>
-                                <span id="code-stats" class="text-[11px] font-mono text-slate-400">0 chars</span>
-                            </div>
-                        </div>
-                        <textarea id="bm-code" rows="6" spellcheck="false"
-                            placeholder="javascript:(function(){ ... })();"
-                            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm font-mono text-emerald-300 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition leading-relaxed">javascript:(function(){
-  /* Paste your long bookmarklet script here */
-  const title = document.title;
-  console.log("Bookmarklet executed on: " + title);
-})();</textarea>
-                    </div>
-                </section>
-            </div>
-
-            <!-- Right Column: Outputs & Export (5 cols) -->
-            <div class="lg:col-span-5 space-y-6">
-                
-                <!-- Primary Action Card: Export Bookmark HTML -->
-                <section class="bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 shadow-2xl relative overflow-hidden space-y-4">
-                    <div class="flex items-center gap-2.5">
-                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold">3</span>
-                        <h2 class="text-lg font-semibold text-white">Export Bookmark HTML</h2>
-                    </div>
-
-                    <p class="text-xs text-slate-300 leading-relaxed">
-                        Download the ready-to-import HTML file, then open <code class="text-indigo-300 font-mono">chrome://bookmarks</code> &rarr; <strong>⋮</strong> (top right) &rarr; <strong>Import bookmarks</strong>.
-                    </p>
-
-                    <button id="download-btn" type="button" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-sm">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                        <span>Download Bookmark HTML File</span>
-                    </button>
-                </section>
-
-                <!-- Base64 Output Inspection -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                    <div class="flex items-center justify-between mb-2">
-                        <div>
-                            <h3 class="text-sm font-semibold text-white">Generated Base64 Icon String</h3>
-                            <span id="base64-length" class="text-[11px] text-slate-400 font-mono">No image uploaded yet</span>
-                        </div>
-                        <button id="copy-base64-btn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                            Copy Base64
-                        </button>
-                    </div>
-                    <input type="text" id="base64-output" readonly placeholder="Upload or paste an image to generate Base64..."
-                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-400 placeholder-slate-600 select-all focus:outline-none focus:border-indigo-500">
-                </section>
-
-                <!-- Raw HTML File Preview -->
-                <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                    <div class="flex items-center justify-between mb-2">
-                        <div>
-                            <h3 class="text-sm font-semibold text-white">Exported HTML Source Preview</h3>
-                            <span class="text-[11px] text-slate-400">Netscape Bookmark File Format</span>
-                        </div>
-                        <button id="copy-html-btn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                            Copy HTML
-                        </button>
-                    </div>
-                    <textarea id="html-output" rows="6" readonly
-                        class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] font-mono text-slate-300 focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
-                </section>
-
-            </div>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+          </svg>
         </div>
+        <div>
+          <h1 class="brand-title">Bookmarklet Installer Builder</h1>
+          <p class="brand-sub">Build a standalone installer page or download a Chrome custom-icon bookmark.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: CONFIGURATION -->
+    <div class="col-left">
+
+      <!-- SECTION 1: BOOKMARKLET -->
+      <section class="panel" aria-label="Bookmarklet setup">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="step-num">1</span>
+            <h2 class="panel-title">Bookmarklet</h2>
+          </div>
+          <span class="field-hint" id="code-stats">0 chars</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label class="field-label" for="input-label">Name</label>
+            <input type="text" id="input-label" value="My Bookmarklet" placeholder="e.g., Polyglot Tools">
+          </div>
+
+          <div class="field" id="drag-label-group">
+            <label class="field-label" for="input-drag-label">Draggable bookmark label <span class="field-hint">(optional)</span></label>
+            <input type="text" id="input-drag-label" value="" placeholder="Defaults to Name above">
+            <span class="field-hint">Text saved on the bookmarks bar when dragged &ndash; needed to distinguish it without a custom icon.</span>
+          </div>
+
+          <div class="field" id="js-input-group">
+            <label class="field-label" for="input-js">JavaScript or <code>javascript:</code> URL</label>
+            <textarea id="input-js" class="code-input" spellcheck="false" placeholder="javascript:(function(){ ... })();"></textarea>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="input-description">Intro text <span class="field-hint">(optional)</span></label>
+            <textarea id="input-description" rows="2" placeholder="Leave blank for an automatic intro matching your install options."></textarea>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Accent color</label>
+            <div class="swatch-row" id="swatch-row">
+              <button type="button" class="theme-swatch active" data-theme="blue" title="Blue" style="background:#2563eb"></button>
+              <button type="button" class="theme-swatch" data-theme="indigo" title="Indigo" style="background:#4f46e5"></button>
+              <button type="button" class="theme-swatch" data-theme="emerald" title="Emerald" style="background:#059669"></button>
+              <button type="button" class="theme-swatch" data-theme="amber" title="Amber" style="background:#d97706"></button>
+              <button type="button" class="theme-swatch" data-theme="slate" title="Slate" style="background:#334155"></button>
+            </div>
+          </div>
+
+          <details class="subtle-details" id="encoding-details">
+            <summary>Advanced encoding</summary>
+            <div class="details-body">
+              <label class="check-row">
+                <input type="checkbox" id="opt-clean-encode" checked>
+                <span class="check-text">
+                  <span class="check-title">URL-safe encode</span>
+                  <span class="check-desc">Strips standalone <code>//</code> lines, collapses newlines, and encodes <code>%</code>, <code>#</code>, quotes, and non-ASCII characters.</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="opt-cache-bust" checked>
+                <span class="check-text">
+                  <span class="check-title">Cache-bust Chrome icon</span>
+                  <span class="check-desc">Appends a <code>/*cb:...*/</code> comment on download so Chrome updates the icon on re-import.</span>
+                </span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="opt-b64-wrapper">
+                <span class="check-text">
+                  <span class="check-title">Base64 wrapper</span>
+                  <span class="check-desc">Wraps scripts in <code>atob()</code> if needed for complex syntax.</span>
+                </span>
+              </label>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- SECTION 2: ICON -->
+      <section class="panel" aria-label="Custom icon and Chrome export">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="step-num">2</span>
+            <h2 class="panel-title">Icon (16&times;16 PNG)</h2>
+          </div>
+          <button type="button" id="btn-clear-icon" class="btn btn-danger-ghost hidden">Clear</button>
+        </div>
+        <div class="panel-body">
+          <div id="drop-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload or paste icon image">
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <div class="upload-title">Click, drop an image, or press <kbd>Ctrl+V</kbd></div>
+            <div class="upload-sub">Resized and sharpened to 16&times;16 PNG for Chrome.</div>
+          </div>
+
+          <div class="icon-preview-grid">
+            <div class="icon-box">
+              <span class="icon-box-label">16&times;16</span>
+              <div class="checkerboard box-16">
+                <img id="preview-16" class="actual-16 hidden" alt="16 by 16 favicon preview">
+                <span id="empty-16" class="empty-dot">&ndash;</span>
+              </div>
+            </div>
+            <div class="icon-box">
+              <span class="icon-box-label">4&times;</span>
+              <div class="checkerboard box-64">
+                <img id="preview-64" class="pixel-zoom hidden" alt="Zoomed 16 by 16 pixel preview">
+                <span id="empty-64" class="empty-dot">None</span>
+              </div>
+            </div>
+            <div class="chrome-bar-wrap">
+              <div class="chrome-bar-header">
+                <span class="icon-box-label">Chrome Bar</span>
+                <div class="theme-pill-toggle" role="group" aria-label="Chrome bar theme">
+                  <button type="button" id="bar-theme-light" class="active">Light</button>
+                  <button type="button" id="bar-theme-dark">Dark</button>
+                </div>
+              </div>
+              <div id="chrome-bar-preview" class="chrome-bar">
+                <span class="chrome-chip">
+                  <img id="bar-icon-img" class="actual-16 hidden" alt="">
+                  <svg id="bar-icon-globe" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>
+                  </svg>
+                  <span id="bar-chip-label" class="chrome-chip-label">My Bookmarklet</span>
+                </span>
+                <span class="chrome-chip ghost" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>
+                  <span>Work</span>
+                </span>
+              </div>
+              <div class="field-hint" id="icon-meta-label">No icon uploaded</div>
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="opt-auto-trim" checked>
+            <span class="check-text">
+              <span class="check-title">Trim empty margins</span>
+              <span class="check-desc">Crops transparent or solid outer padding.</span>
+            </span>
+          </label>
+
+          <div class="field">
+            <div class="field-row">
+              <label class="field-label" for="opt-sharpen">Sharpening</label>
+              <span class="slider-val" id="sharpen-val">55%</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="opt-sharpen" min="0" max="100" step="5" value="55">
+            </div>
+          </div>
+
+          <!-- BUILDER-ONLY MATERIAL BOOKMARK BADGE OVERLAY -->
+          <div class="badge-card">
+            <div class="field-row">
+              <label class="check-row" style="flex:1">
+                <input type="checkbox" id="opt-badge-enabled">
+                <span class="check-text">
+                  <span class="check-title">Add Material bookmark badge</span>
+                  <span class="check-desc">Solid bookmark icon with sub-pixel outline and white outer halo.</span>
+                </span>
+              </label>
+              <span class="builder-only-tag" title="Baked into the icon here; not shown on the generated installer page">Builder only</span>
+            </div>
+
+            <div id="badge-controls" class="badge-controls hidden">
+              <div class="field">
+                <label class="field-label">Corner</label>
+                <div class="segmented" role="group" aria-label="Bookmark badge position">
+                  <button type="button" class="seg-btn active" data-badge-pos="bottom-right">Bottom-Right</button>
+                  <button type="button" class="seg-btn" data-badge-pos="bottom-left">Bottom-Left</button>
+                </div>
+              </div>
+
+              <div class="color-grid">
+                <div class="field">
+                  <label class="field-label" for="badge-fill-hex">Fill</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="badge-fill-picker" value="#ffe675" aria-label="Badge fill color">
+                    <input type="text" id="badge-fill-hex" value="#ffe675" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="badge-outline-hex">Outline (&lt;1px)</label>
+                  <div class="color-input-wrap">
+                    <input type="color" id="badge-outline-picker" value="#a08300" aria-label="Badge outline color">
+                    <input type="text" id="badge-outline-hex" value="#a08300" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <span class="field-hint">16&times; supersampled anti-aliasing with a translucent white outer outline.</span>
+                <button type="button" id="btn-reset-badge" class="btn btn-ghost btn-sm">Defaults</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field" style="gap:8px">
+            <label class="check-row">
+              <input type="checkbox" id="opt-icon-only" checked>
+              <span class="check-text">
+                <span class="check-title">Icon-only Chrome export</span>
+                <span class="check-desc">Leaves the bookmark label blank to save bar space.</span>
+              </span>
+            </label>
+            <div id="export-caption-group" class="hidden">
+              <input type="text" id="input-export-caption" placeholder="Short label next to icon (defaults to bookmarklet name)">
+            </div>
+            <div id="icon-only-fallback-note" class="field-hint hidden">Upload an icon to use icon-only mode; otherwise the bookmarklet name is used.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: INSTALL OPTIONS & ORDER -->
+      <section class="panel" aria-label="Install options and order">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="step-num">3</span>
+            <h2 class="panel-title">Install Options &amp; Order</h2>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="field-hint">Enable the options you want and reorder them. The first enabled option is marked <strong>Recommended</strong>.</div>
+          <div id="method-list" class="method-list" role="list"></div>
+          <div id="adaptive-summary" class="adaptive-summary"></div>
+        </div>
+      </section>
+
     </div>
 
-    <script>
-        // DOM Elements
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const clearIconBtn = document.getElementById('clear-icon-btn');
-        const canvas32 = document.getElementById('canvas-32');
-        const ctx32 = canvas32.getContext('2d');
-        const empty32Label = document.getElementById('empty-32-label');
-        const barPreviewIcon = document.getElementById('bar-preview-icon');
-        const barPreviewPlaceholder = document.getElementById('bar-preview-placeholder');
-        const barPreviewTitle = document.getElementById('bar-preview-title');
-        const bmTitleInput = document.getElementById('bm-title');
-        const iconOnlyToggle = document.getElementById('icon-only-toggle');
-        const bmCodeInput = document.getElementById('bm-code');
-        const cleanEncodeToggle = document.getElementById('clean-encode-toggle');
-        const b64WrapperToggle = document.getElementById('b64-wrapper-toggle');
-        const cacheBustToggle = document.getElementById('cache-bust-toggle');
-        const autoTrimToggle = document.getElementById('auto-trim-toggle');
-        const icoContainerToggle = document.getElementById('ico-container-toggle');
-        const sharpenSlider = document.getElementById('sharpen-slider');
-        const sharpenVal = document.getElementById('sharpen-val');
-        const codeStats = document.getElementById('code-stats');
-        const base64Output = document.getElementById('base64-output');
-        const base64Length = document.getElementById('base64-length');
-        const htmlOutput = document.getElementById('html-output');
-        const downloadBtn = document.getElementById('download-btn');
-        const copyBase64Btn = document.getElementById('copy-base64-btn');
-        const copyHtmlBtn = document.getElementById('copy-html-btn');
+    <!-- RIGHT COLUMN: DIRECT EXPORT + GENERATED INSTALLER PREVIEW -->
+    <div class="col-right">
 
-        let currentImageSource = null;
-        let currentBase64 = '';
-        let cacheBustToken = Date.now().toString(36);
+      <!-- DIRECT EXPORT PANEL -->
+      <section class="panel" aria-label="Direct bookmark export">
+        <div class="quick-export-bar">
+          <div class="quick-export-left">
+            <div class="quick-export-title">Direct Export</div>
+            <div class="quick-export-sub">Download the Chrome bookmark without exporting an installer first.</div>
+          </div>
+          <div class="quick-export-actions">
+            <a id="live-drag-btn" class="live-drag-pill" href="javascript:void(0)" draggable="true" title="Drag to your bookmarks bar to test">
+              <span class="drag-icon-badge" id="live-drag-icon-wrap" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#2563eb"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+              </span>
+              <span id="live-drag-label">My Bookmarklet</span>
+            </a>
+            <button type="button" id="btn-direct-bookmark" class="btn btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Download Chrome Bookmark (.html)
+            </button>
+            <button type="button" id="btn-copy-uri" class="btn btn-secondary btn-sm">Copy URL</button>
+            <button type="button" id="btn-copy-icon" class="btn btn-secondary btn-sm" disabled>Copy Icon</button>
+          </div>
+        </div>
+      </section>
 
-        // Show Toast helper
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toast-msg');
-            toastMsg.textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 2600);
+      <!-- STANDALONE INSTALLER PREVIEW & EXPORT -->
+      <section class="panel" aria-label="Generated standalone installer">
+        <div class="preview-toolbar">
+          <div class="segmented compact" role="tablist" aria-label="Output view">
+            <button type="button" class="seg-btn active" id="tab-preview">Preview</button>
+            <button type="button" class="seg-btn" id="tab-installer-src">Installer HTML</button>
+            <button type="button" class="seg-btn" id="tab-bookmark-src">Bookmark HTML</button>
+          </div>
+          <div class="preview-actions">
+            <button type="button" id="btn-open-tab" class="btn btn-secondary btn-sm">New Tab</button>
+            <button type="button" id="btn-copy-installer" class="btn btn-secondary btn-sm">Copy HTML</button>
+            <button type="button" id="btn-download-installer" class="btn btn-primary btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Download Installer (.html)
+            </button>
+          </div>
+        </div>
+
+        <iframe id="preview-iframe" class="preview-frame" title="Live preview of generated standalone installer webpage"></iframe>
+        <pre id="source-installer" class="source-viewer hidden"></pre>
+        <pre id="source-bookmark" class="source-viewer hidden"></pre>
+      </section>
+
+    </div>
+  </main>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const THEMES = {
+        blue: {
+          primary: '#2563eb', hover: '#1d4ed8', light: '#eff6ff',
+          border: '#bfdbfe', text: '#1e40af', shadow: 'rgba(37, 99, 235, 0.24)'
+        },
+        indigo: {
+          primary: '#4f46e5', hover: '#4338ca', light: '#eef2ff',
+          border: '#c7d2fe', text: '#3730a3', shadow: 'rgba(79, 70, 229, 0.24)'
+        },
+        emerald: {
+          primary: '#059669', hover: '#047857', light: '#ecfdf5',
+          border: '#a7f3d0', text: '#065f46', shadow: 'rgba(5, 150, 105, 0.24)'
+        },
+        amber: {
+          primary: '#d97706', hover: '#b45309', light: '#fffbeb',
+          border: '#fde68a', text: '#92400e', shadow: 'rgba(217, 119, 6, 0.24)'
+        },
+        slate: {
+          primary: '#334155', hover: '#1e293b', light: '#f1f5f9',
+          border: '#cbd5e1', text: '#1e293b', shadow: 'rgba(51, 65, 85, 0.24)'
         }
+      };
 
-        // Fallback-safe copy helper for iframes
-        function copyToClipboard(text, label) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(`${label} copied to clipboard!`);
-            } catch (err) {
-                showToast('Failed to copy.');
-            }
-            document.body.removeChild(textarea);
+      const METHOD_META = {
+        import: {
+          title: 'Chrome bookmark import',
+          shortLabel: 'Chrome import',
+          desc: 'Download a bookmark file with the custom icon and import steps.'
+        },
+        drag: {
+          title: 'Drag to bookmarks bar',
+          shortLabel: 'Drag button',
+          desc: 'Drag a button onto the bookmarks bar.'
+        },
+        copy: {
+          title: 'Manual copy',
+          shortLabel: 'Manual copy',
+          desc: 'Copy the bookmark link to add or edit manually.'
         }
-
-        // Auto-detect and trim transparent or solid uniform border margins around an image
-        function getTrimmedCanvas(img) {
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = img.width;
-            tempCanvas.height = img.height;
-            const tCtx = tempCanvas.getContext('2d');
-            tCtx.drawImage(img, 0, 0);
-
-            if (!autoTrimToggle.checked) {
-                return tempCanvas;
-            }
-
-            const { width, height } = tempCanvas;
-            const imgData = tCtx.getImageData(0, 0, width, height);
-            const data = imgData.data;
-
-            // Sample top-left corner pixel as potential uniform background
-            const bgR = data[0], bgG = data[1], bgB = data[2], bgA = data[3];
-            const isBgPixel = (idx) => {
-                const a = data[idx + 3];
-                if (a < 16) return true;
-                if (bgA > 240) {
-                    const dr = Math.abs(data[idx] - bgR);
-                    const dg = Math.abs(data[idx + 1] - bgG);
-                    const db = Math.abs(data[idx + 2] - bgB);
-                    return (dr + dg + db) < 24;
-                }
-                return false;
-            };
-
-            let top = 0, left = 0, right = width - 1, bottom = height - 1;
-
-            while (top < bottom) {
-                let rowEmpty = true;
-                for (let x = 0; x < width; x++) {
-                    if (!isBgPixel((top * width + x) * 4)) { rowEmpty = false; break; }
-                }
-                if (!rowEmpty) break;
-                top++;
-            }
-            while (bottom > top) {
-                let rowEmpty = true;
-                for (let x = 0; x < width; x++) {
-                    if (!isBgPixel((bottom * width + x) * 4)) { rowEmpty = false; break; }
-                }
-                if (!rowEmpty) break;
-                bottom--;
-            }
-            while (left < right) {
-                let colEmpty = true;
-                for (let y = top; y <= bottom; y++) {
-                    if (!isBgPixel((y * width + left) * 4)) { colEmpty = false; break; }
-                }
-                if (!colEmpty) break;
-                left++;
-            }
-            while (right > left) {
-                let colEmpty = true;
-                for (let y = top; y <= bottom; y++) {
-                    if (!isBgPixel((y * width + right) * 4)) { colEmpty = false; break; }
-                }
-                if (!colEmpty) break;
-                right--;
-            }
-
-            const trimW = Math.max(1, right - left + 1);
-            const trimH = Math.max(1, bottom - top + 1);
-            const out = document.createElement('canvas');
-            out.width = trimW;
-            out.height = trimH;
-            out.getContext('2d').drawImage(tempCanvas, left, top, trimW, trimH, 0, 0, trimW, trimH);
-            return out;
-        }
-
-        // Step-down halving resampler for clean downscaling
-        function stepDownResize(sourceCanvas, targetSize) {
-            let curCanvas = document.createElement('canvas');
-            const scale = Math.min(targetSize / sourceCanvas.width, targetSize / sourceCanvas.height);
-
-            // Fit proportionally onto a square canvas before halving
-            const startSize = Math.max(targetSize, Math.pow(2, Math.ceil(Math.log2(Math.max(sourceCanvas.width, sourceCanvas.height)))));
-            curCanvas.width = startSize;
-            curCanvas.height = startSize;
-            const cCtx = curCanvas.getContext('2d');
-            cCtx.imageSmoothingEnabled = true;
-            cCtx.imageSmoothingQuality = 'high';
-
-            const fitRatio = Math.min(startSize / sourceCanvas.width, startSize / sourceCanvas.height);
-            const drawW = Math.round(sourceCanvas.width * fitRatio);
-            const drawH = Math.round(sourceCanvas.height * fitRatio);
-            cCtx.drawImage(sourceCanvas, Math.floor((startSize - drawW) / 2), Math.floor((startSize - drawH) / 2), drawW, drawH);
-
-            let curSize = startSize;
-            while (curSize / 2 >= targetSize) {
-                const nextSize = Math.max(targetSize, Math.floor(curSize / 2));
-                const nextCanvas = document.createElement('canvas');
-                nextCanvas.width = nextSize;
-                nextCanvas.height = nextSize;
-                const nCtx = nextCanvas.getContext('2d');
-                nCtx.imageSmoothingEnabled = true;
-                nCtx.imageSmoothingQuality = 'high';
-                nCtx.drawImage(curCanvas, 0, 0, nextSize, nextSize);
-                curCanvas = nextCanvas;
-                curSize = nextSize;
-                if (curSize === targetSize) break;
-            }
-
-            if (curSize !== targetSize) {
-                const finalCanvas = document.createElement('canvas');
-                finalCanvas.width = targetSize;
-                finalCanvas.height = targetSize;
-                const fCtx = finalCanvas.getContext('2d');
-                fCtx.imageSmoothingEnabled = true;
-                fCtx.imageSmoothingQuality = 'high';
-                fCtx.drawImage(curCanvas, 0, 0, targetSize, targetSize);
-                curCanvas = finalCanvas;
-            }
-
-            return curCanvas;
-        }
-
-        // Apply 3x3 Unsharp Mask sharpening filter to canvas
-        function applyUnsharpMask(canvas, amountPercent) {
-            if (amountPercent <= 0) return;
-            const strength = (amountPercent / 100) * 0.85;
-            const ctx = canvas.getContext('2d');
-            const w = canvas.width;
-            const h = canvas.height;
-            const srcData = ctx.getImageData(0, 0, w, h);
-            const dstData = ctx.createImageData(w, h);
-            const src = srcData.data;
-            const dst = dstData.data;
-
-            for (let y = 0; y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    const idx = (y * w + x) * 4;
-                    const a = src[idx + 3];
-                    if (a === 0) {
-                        dst[idx + 3] = 0;
-                        continue;
-                    }
-                    for (let c = 0; c < 3; c++) {
-                        const center = src[idx + c];
-                        const up = src[((Math.max(0, y - 1)) * w + x) * 4 + c];
-                        const down = src[((Math.min(h - 1, y + 1)) * w + x) * 4 + c];
-                        const left = src[(y * w + Math.max(0, x - 1)) * 4 + c];
-                        const right = src[(y * w + Math.min(w - 1, x + 1)) * 4 + c];
-                        const blur = (center * 4 + up + down + left + right) / 8;
-                        const sharpened = center + (center - blur) * (strength * 2.5);
-                        dst[idx + c] = Math.min(255, Math.max(0, Math.round(sharpened)));
-                    }
-                    dst[idx + 3] = a;
-                }
-            }
-            ctx.putImageData(dstData, 0, 0);
-        }
-
-        // Convert DataURL PNG to Uint8Array bytes
-        function dataURLToBytes(dataURL) {
-            const b64 = dataURL.split(',')[1];
-            const bin = atob(b64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) {
-                bytes[i] = bin.charCodeAt(i);
-            }
-            return bytes;
-        }
-
-        // Build a binary Multi-Resolution .ICO file containing both 16x16 and 32x32 PNG frames
-        function createMultiResIcoDataURL(canvas16, canvas32Frame) {
-            const png16 = dataURLToBytes(canvas16.toDataURL('image/png'));
-            const png32 = dataURLToBytes(canvas32Frame.toDataURL('image/png'));
-
-            const headerSize = 6 + (2 * 16);
-            const totalSize = headerSize + png16.length + png32.length;
-            const buf = new ArrayBuffer(totalSize);
-            const view = new DataView(buf);
-            const bytes = new Uint8Array(buf);
-
-            // ICONDIR header (6 bytes)
-            view.setUint16(0, 0, true); // Reserved
-            view.setUint16(2, 1, true); // Type 1 = ICO
-            view.setUint16(4, 2, true); // 2 images (16x16 and 32x32)
-
-            const offset16 = headerSize;
-            const offset32 = headerSize + png16.length;
-
-            // Entry 1: 16x16
-            view.setUint8(6, 16);
-            view.setUint8(7, 16);
-            view.setUint8(8, 0);
-            view.setUint8(9, 0);
-            view.setUint16(10, 1, true);
-            view.setUint16(12, 32, true);
-            view.setUint32(14, png16.length, true);
-            view.setUint32(18, offset16, true);
-
-            // Entry 2: 32x32
-            view.setUint8(22, 32);
-            view.setUint8(23, 32);
-            view.setUint8(24, 0);
-            view.setUint8(25, 0);
-            view.setUint16(26, 1, true);
-            view.setUint16(28, 32, true);
-            view.setUint32(30, png32.length, true);
-            view.setUint32(34, offset32, true);
-
-            bytes.set(png16, offset16);
-            bytes.set(png32, offset32);
-
-            let binary = '';
-            for (let i = 0; i < bytes.length; i++) {
-                binary += String.fromCharCode(bytes[i]);
-            }
-            return 'data:image/x-icon;base64,' + btoa(binary);
-        }
-
-        // Render loaded Image object with auto-trim, step-down scaling, sharpening, and optional .ICO container
-        function renderImageToCanvas(img) {
-            if (!img) return;
-            const sharpenAmount = parseInt(sharpenSlider.value, 10) || 0;
-            const trimmed = getTrimmedCanvas(img);
-
-            // Generate 32x32 sharpened canvas
-            const scaled32 = stepDownResize(trimmed, 32);
-            applyUnsharpMask(scaled32, sharpenAmount);
-
-            canvas32.width = 32;
-            canvas32.height = 32;
-            ctx32.clearRect(0, 0, 32, 32);
-            ctx32.drawImage(scaled32, 0, 0);
-
-            // Generate 16x16 sharpened canvas for multi-res ICO
-            const scaled16 = stepDownResize(trimmed, 16);
-            applyUnsharpMask(scaled16, sharpenAmount);
-
-            const png32DataUrl = canvas32.toDataURL('image/png');
-            if (icoContainerToggle.checked) {
-                currentBase64 = createMultiResIcoDataURL(scaled16, canvas32);
-                base64Length.textContent = `Multi-Res ICO (16+32px) • ${currentBase64.length.toLocaleString()} chars`;
-            } else {
-                currentBase64 = png32DataUrl;
-                base64Length.textContent = `32×32 PNG • ${currentBase64.length.toLocaleString()} chars`;
-            }
-
-            barPreviewIcon.src = png32DataUrl;
-
-            canvas32.classList.remove('hidden');
-            empty32Label.classList.add('hidden');
-            barPreviewIcon.classList.remove('hidden');
-            barPreviewPlaceholder.classList.add('hidden');
-            clearIconBtn.classList.remove('hidden');
-            clearIconBtn.classList.add('flex');
-
-            base64Output.value = currentBase64;
-            updateOutputs();
-        }
-
-        // Clear the currently loaded icon
-        function clearIcon() {
-            currentImageSource = null;
-            currentBase64 = '';
-            fileInput.value = '';
-            ctx32.clearRect(0, 0, canvas32.width, canvas32.height);
-            barPreviewIcon.src = '';
-
-            canvas32.classList.add('hidden');
-            empty32Label.classList.remove('hidden');
-            barPreviewIcon.classList.add('hidden');
-            barPreviewPlaceholder.classList.remove('hidden');
-            clearIconBtn.classList.add('hidden');
-            clearIconBtn.classList.remove('flex');
-
-            base64Output.value = '';
-            base64Length.textContent = 'No image uploaded yet';
-
-            updateOutputs();
-        }
-
-        // Load image from Data URL or Blob URL
-        function loadImageFromURL(url) {
-            const img = new Image();
-            img.onload = () => {
-                currentImageSource = img;
-                renderImageToCanvas(img);
-            };
-            img.src = url;
-        }
-
-        // Process uploaded or pasted image file
-        function handleImageFile(file) {
-            if (!file || !file.type.startsWith('image/')) {
-                showToast('Please select a valid image file.');
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                loadImageFromURL(e.target.result);
-                showToast(`Loaded & resized "${file.name}"`);
-            };
-            reader.readAsDataURL(file);
-        }
-
-        // Sanitize and format the JavaScript code for an HTML HREF attribute
-        function formatBookmarkletHref(rawCode) {
-            let code = rawCode.trim();
-            if (!code) {
-                code = 'javascript:(function(){})();';
-            }
-
-            if (code.toLowerCase().startsWith('javascript:')) {
-                code = code.slice('javascript:'.length).trim();
-            }
-
-            // Normalize any existing URL-encoded sequences (%23, %25) first so nothing is double-encoded
-            try {
-                if (/%[0-9A-Fa-f]{2}/.test(code)) {
-                    code = decodeURIComponent(code);
-                }
-            } catch (e) {
-                code = code.replace(/%23/g, '#').replace(/%25/g, '%').replace(/%22/g, '"');
-            }
-
-            // Replace accidental non-breaking spaces from web copy-pasting with normal spaces
-            code = code.replace(/\u00A0/g, ' ');
-
-            // Append invisible cache-buster comment so Chrome doesn't reuse a stale cached favicon for this URL
-            if (cacheBustToggle.checked) {
-                code = `${code}/*cb:${cacheBustToken}*/`;
-            }
-
-            // Optional Bulletproof Base64 Self-Decoding Wrapper
-            if (b64WrapperToggle.checked) {
-                const utf8Bytes = encodeURIComponent(code).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode('0x' + p1));
-                const b64Payload = btoa(utf8Bytes);
-                return `javascript:(function(){eval(decodeURIComponent(escape(atob('${b64Payload}'))))})();`;
-            }
-
-            if (cleanEncodeToggle.checked) {
-                // Strip standalone single-line comments and collapse newlines
-                code = code
-                    .split('\n')
-                    .map(line => line.trim())
-                    .filter(line => !line.startsWith('//'))
-                    .join(' ');
-
-                // URL-encode characters that Chrome's bookmarklet runner decodes via decodeURIComponent()
-                code = code
-                    .replace(/%/g, '%25')
-                    .replace(/#/g, '%23')
-                    .replace(/"/g, '%22')
-                    .replace(/</g, '%3C')
-                    .replace(/>/g, '%3E')
-                    .replace(/[^\x20-\x7E]/g, (ch) => encodeURIComponent(ch));
-            }
-
-            return 'javascript:' + code;
-        }
-
-        // Escape string for safe placement inside an HTML attribute or element
-        function escapeHtml(str) {
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        // Update Live Preview and Netscape Bookmark HTML Output
-        function updateOutputs() {
-            const isIconOnly = iconOnlyToggle.checked;
-            const rawTitle = isIconOnly ? '' : bmTitleInput.value;
-
-            if (isIconOnly || !rawTitle.trim()) {
-                barPreviewTitle.classList.add('hidden');
-                barPreviewTitle.textContent = '';
-            } else {
-                barPreviewTitle.classList.remove('hidden');
-                barPreviewTitle.textContent = rawTitle;
-            }
-
-            const rawCode = bmCodeInput.value;
-            codeStats.textContent = `${rawCode.length.toLocaleString()} chars`;
-
-            const formattedHref = formatBookmarkletHref(rawCode);
-            const safeHrefAttr = escapeHtml(formattedHref);
-            const safeTitle = escapeHtml(rawTitle);
-            const timestamp = Math.floor(Date.now() / 1000);
-            const iconAttr = currentBase64 ? ` ICON="${currentBase64}"` : '';
-
-            const netscapeHtml = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<!-- This is an automatically generated file.
-     It will be read and overwritten.
-     DO NOT EDIT! -->
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>Bookmarks</TITLE>
-<H1>Bookmarks</H1>
-<DL><p>
-    <DT><A HREF="${safeHrefAttr}" ADD_DATE="${timestamp}"${iconAttr}>${safeTitle}</A>
-</DL><p>`;
-
-            htmlOutput.value = netscapeHtml;
-        }
-
-        // Event Listeners: File Upload & Drag-and-Drop
-        dropZone.addEventListener('click', () => {
-            fileInput.click();
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-                handleImageFile(e.target.files[0]);
-            }
-        });
-
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('border-indigo-500', 'bg-indigo-950/20');
-        });
-
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
-            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                handleImageFile(e.dataTransfer.files[0]);
-            }
-        });
-
-        // Global Paste Listener (Ctrl+V an image anywhere!)
-        window.addEventListener('paste', (e) => {
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (const item of items) {
-                if (item.type.indexOf('image') === 0) {
-                    const blob = item.getAsFile();
-                    handleImageFile(blob);
-                    e.preventDefault();
-                    break;
-                }
-            }
-        });
-
-        // Clear Icon Button
-        clearIconBtn.addEventListener('click', () => {
-            clearIcon();
-            showToast('Cleared icon.');
-        });
-
-        // Image processing controls (Auto-Trim, Multi-Res ICO, Sharpening Slider)
-        autoTrimToggle.addEventListener('change', () => {
-            if (currentImageSource) renderImageToCanvas(currentImageSource);
-        });
-
-        icoContainerToggle.addEventListener('change', () => {
-            if (currentImageSource) renderImageToCanvas(currentImageSource);
-        });
-
-        sharpenSlider.addEventListener('input', () => {
-            sharpenVal.textContent = `${sharpenSlider.value}%`;
-            if (currentImageSource) renderImageToCanvas(currentImageSource);
-        });
-
-        // Script encoding & cache-busting controls
-        cleanEncodeToggle.addEventListener('change', updateOutputs);
-        b64WrapperToggle.addEventListener('change', updateOutputs);
-        cacheBustToggle.addEventListener('change', () => {
-            cacheBustToken = Date.now().toString(36);
-            updateOutputs();
-        });
-
-        // Title & Icon-only toggle
-        iconOnlyToggle.addEventListener('change', () => {
-            bmTitleInput.disabled = iconOnlyToggle.checked;
-            if (!iconOnlyToggle.checked) {
-                bmTitleInput.focus();
-            }
-            updateOutputs();
-        });
-
-        bmTitleInput.addEventListener('input', updateOutputs);
-        bmCodeInput.addEventListener('input', updateOutputs);
-
-        // Copy & Download Buttons
-        copyBase64Btn.addEventListener('click', () => {
-            if (!base64Output.value) {
-                showToast('Please upload an image first.');
-                return;
-            }
-            copyToClipboard(base64Output.value, 'Base64 icon string');
-        });
-
-        copyHtmlBtn.addEventListener('click', () => {
-            copyToClipboard(htmlOutput.value, 'Bookmark HTML');
-        });
-
-        downloadBtn.addEventListener('click', () => {
-            if (cacheBustToggle.checked) {
-                cacheBustToken = Date.now().toString(36);
-                updateOutputs();
-            }
-            const blob = new Blob([htmlOutput.value], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const customName = (!iconOnlyToggle.checked && bmTitleInput.value.trim())
-                ? bmTitleInput.value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '_')
-                : 'icon_bookmarklet';
-            a.href = url;
-            a.download = `${customName}_import.html`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Downloaded importable HTML file!');
-        });
-
-        // Initialize empty state on load
-        window.onload = () => {
-            updateOutputs();
+      };
+
+      function createDefaultState() {
+        return {
+          label: 'My Bookmarklet',
+          dragLabel: '',
+          customJs: "javascript:(function(){alert('Bookmarklet works on ' + document.title);})();",
+          description: '',
+          theme: 'blue',
+          cleanEncode: true,
+          cacheBust: true,
+          b64Wrapper: false,
+          autoTrim: true,
+          sharpen: 55,
+          badgeEnabled: false,
+          badgePos: 'bottom-right',
+          badgeFill: '#ffe675',
+          badgeOutline: '#a08300',
+          iconOnly: true,
+          exportCaption: '',
+          methodOrder: ['import', 'drag', 'copy'],
+          methods: { import: true, drag: true, copy: true },
+          barTheme: 'light'
         };
-    </script>
+      }
+
+      const state = createDefaultState();
+      let loadedImage = null;
+      let iconDataUrl16 = '';
+      let cacheBustToken = Date.now().toString(36);
+      let draggingMethodId = null;
+
+      // DOM refs
+      const els = {
+        label: document.getElementById('input-label'),
+        dragLabelGroup: document.getElementById('drag-label-group'),
+        dragLabel: document.getElementById('input-drag-label'),
+        js: document.getElementById('input-js'),
+        desc: document.getElementById('input-description'),
+        codeStats: document.getElementById('code-stats'),
+        cleanEncode: document.getElementById('opt-clean-encode'),
+        cacheBust: document.getElementById('opt-cache-bust'),
+        b64Wrapper: document.getElementById('opt-b64-wrapper'),
+        dropZone: document.getElementById('drop-zone'),
+        fileInput: document.getElementById('file-input'),
+        clearIconBtn: document.getElementById('btn-clear-icon'),
+        preview16: document.getElementById('preview-16'),
+        empty16: document.getElementById('empty-16'),
+        preview64: document.getElementById('preview-64'),
+        empty64: document.getElementById('empty-64'),
+        chromeBar: document.getElementById('chrome-bar-preview'),
+        barIconImg: document.getElementById('bar-icon-img'),
+        barIconGlobe: document.getElementById('bar-icon-globe'),
+        barChipLabel: document.getElementById('bar-chip-label'),
+        barThemeLight: document.getElementById('bar-theme-light'),
+        barThemeDark: document.getElementById('bar-theme-dark'),
+        iconMetaLabel: document.getElementById('icon-meta-label'),
+        autoTrim: document.getElementById('opt-auto-trim'),
+        sharpen: document.getElementById('opt-sharpen'),
+        sharpenVal: document.getElementById('sharpen-val'),
+        badgeEnabled: document.getElementById('opt-badge-enabled'),
+        badgeControls: document.getElementById('badge-controls'),
+        badgeFillPicker: document.getElementById('badge-fill-picker'),
+        badgeFillHex: document.getElementById('badge-fill-hex'),
+        badgeOutlinePicker: document.getElementById('badge-outline-picker'),
+        badgeOutlineHex: document.getElementById('badge-outline-hex'),
+        resetBadgeBtn: document.getElementById('btn-reset-badge'),
+        iconOnly: document.getElementById('opt-icon-only'),
+        exportCaptionGroup: document.getElementById('export-caption-group'),
+        exportCaption: document.getElementById('input-export-caption'),
+        iconOnlyFallbackNote: document.getElementById('icon-only-fallback-note'),
+        methodList: document.getElementById('method-list'),
+        adaptiveSummary: document.getElementById('adaptive-summary'),
+        liveDragBtn: document.getElementById('live-drag-btn'),
+        liveDragIconWrap: document.getElementById('live-drag-icon-wrap'),
+        liveDragLabel: document.getElementById('live-drag-label'),
+        directBookmarkBtn: document.getElementById('btn-direct-bookmark'),
+        copyUriBtn: document.getElementById('btn-copy-uri'),
+        copyIconBtn: document.getElementById('btn-copy-icon'),
+        tabPreview: document.getElementById('tab-preview'),
+        tabInstallerSrc: document.getElementById('tab-installer-src'),
+        tabBookmarkSrc: document.getElementById('tab-bookmark-src'),
+        previewIframe: document.getElementById('preview-iframe'),
+        sourceInstaller: document.getElementById('source-installer'),
+        sourceBookmark: document.getElementById('source-bookmark'),
+        openTabBtn: document.getElementById('btn-open-tab'),
+        copyInstallerBtn: document.getElementById('btn-copy-installer'),
+        downloadInstallerBtn: document.getElementById('btn-download-installer'),
+        resetBtn: document.getElementById('btn-reset'),
+        toastStack: document.getElementById('toast-stack')
+      };
+
+      // Helpers
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeHex(val, fallback) {
+        const clean = String(val || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(clean)) return clean.toLowerCase();
+        if (/^[0-9a-fA-F]{6}$/.test(clean)) return '#' + clean.toLowerCase();
+        return fallback;
+      }
+
+      function slugify(str) {
+        return (String(str || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || 'bookmarklet';
+      }
+
+      function showToast(message, isError) {
+        const el = document.createElement('div');
+        el.className = 'toast' + (isError ? ' error' : '');
+        el.textContent = message;
+        els.toastStack.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => {
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 220);
+        }, 2400);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(label + ' copied.'),
+            () => fallbackCopy(text, label)
+          );
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;pointer-events:none;';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label + ' copied.');
+        } catch (err) {
+          showToast('Copy failed – please copy manually.', true);
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime || 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function getActiveMethods() {
+        return state.methodOrder.filter((id) => state.methods[id]);
+      }
+
+      function moveMethod(id, delta) {
+        const idx = state.methodOrder.indexOf(id);
+        const nextIdx = idx + delta;
+        if (idx < 0 || nextIdx < 0 || nextIdx >= state.methodOrder.length) return;
+        const copy = state.methodOrder.slice();
+        const item = copy.splice(idx, 1)[0];
+        copy.splice(nextIdx, 0, item);
+        state.methodOrder = copy;
+        renderMethodList();
+        render();
+      }
+
+      function renderMethodList() {
+        const activeMethods = getActiveMethods();
+        const firstActiveId = activeMethods.length >= 2 ? activeMethods[0] : null;
+        els.methodList.innerHTML = '';
+
+        state.methodOrder.forEach((id, idx) => {
+          const meta = METHOD_META[id];
+          const enabled = Boolean(state.methods[id]);
+          const isRec = enabled && id === firstActiveId;
+
+          const row = document.createElement('div');
+          row.className = 'method-item' + (isRec ? ' is-recommended' : '') + (!enabled ? ' is-disabled' : '');
+          row.setAttribute('role', 'listitem');
+          row.setAttribute('draggable', 'true');
+          row.dataset.methodId = id;
+
+          const handle = document.createElement('span');
+          handle.className = 'drag-handle';
+          handle.title = 'Drag to reorder';
+          handle.setAttribute('aria-hidden', 'true');
+          handle.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+
+          const label = document.createElement('label');
+          label.className = 'check-row';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.id = 'opt-include-' + id;
+          cb.checked = enabled;
+          cb.addEventListener('change', () => {
+            const othersActive = state.methodOrder.some((otherId) => otherId !== id && state.methods[otherId]);
+            if (!cb.checked && !othersActive) {
+              cb.checked = true;
+              showToast('Keep at least one install option enabled.', true);
+              return;
+            }
+            state.methods[id] = cb.checked;
+            renderMethodList();
+            render();
+          });
+
+          const textWrap = document.createElement('span');
+          textWrap.className = 'check-text';
+
+          const titleLine = document.createElement('span');
+          titleLine.className = 'method-title-line';
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'check-title';
+          titleSpan.textContent = meta.title;
+          titleLine.appendChild(titleSpan);
+          if (isRec) {
+            const recSpan = document.createElement('span');
+            recSpan.className = 'rec-badge';
+            recSpan.textContent = 'Recommended';
+            titleLine.appendChild(recSpan);
+          }
+
+          const descSpan = document.createElement('span');
+          descSpan.className = 'check-desc';
+          descSpan.textContent = meta.desc;
+
+          textWrap.appendChild(titleLine);
+          textWrap.appendChild(descSpan);
+          label.appendChild(cb);
+          label.appendChild(textWrap);
+
+          const orderBtns = document.createElement('div');
+          orderBtns.className = 'order-btns';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'order-btn';
+          upBtn.dataset.moveUp = id;
+          upBtn.title = 'Move up';
+          upBtn.setAttribute('aria-label', 'Move ' + meta.title + ' up');
+          upBtn.textContent = '▲';
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener('click', () => moveMethod(id, -1));
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'order-btn';
+          downBtn.dataset.moveDown = id;
+          downBtn.title = 'Move down';
+          downBtn.setAttribute('aria-label', 'Move ' + meta.title + ' down');
+          downBtn.textContent = '▼';
+          downBtn.disabled = idx === state.methodOrder.length - 1;
+          downBtn.addEventListener('click', () => moveMethod(id, 1));
+
+          orderBtns.appendChild(upBtn);
+          orderBtns.appendChild(downBtn);
+
+          row.appendChild(handle);
+          row.appendChild(label);
+          row.appendChild(orderBtns);
+
+          // Drag-and-drop reorder support
+          row.addEventListener('dragstart', (e) => {
+            draggingMethodId = id;
+            row.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', id);
+            }
+          });
+          row.addEventListener('dragend', () => {
+            draggingMethodId = null;
+            els.methodList.querySelectorAll('.method-item').forEach((el) => {
+              el.classList.remove('dragging', 'drag-over');
+            });
+          });
+          row.addEventListener('dragover', (e) => {
+            if (!draggingMethodId || draggingMethodId === id) return;
+            e.preventDefault();
+            row.classList.add('drag-over');
+          });
+          row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+          row.addEventListener('drop', (e) => {
+            e.preventDefault();
+            row.classList.remove('drag-over');
+            if (!draggingMethodId || draggingMethodId === id) return;
+            const fromIdx = state.methodOrder.indexOf(draggingMethodId);
+            const toIdx = state.methodOrder.indexOf(id);
+            if (fromIdx < 0 || toIdx < 0) return;
+            const next = state.methodOrder.slice();
+            const moved = next.splice(fromIdx, 1)[0];
+            next.splice(toIdx, 0, moved);
+            state.methodOrder = next;
+            draggingMethodId = null;
+            renderMethodList();
+            render();
+          });
+
+          els.methodList.appendChild(row);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // IMAGE PIPELINE: Auto-trim -> Step-down 16x16 -> Unsharp Mask ->
+      // Optional 16x supersampled Material solid bookmark badge composite
+      // -----------------------------------------------------------------------
+      function getTrimmedCanvas(img, shouldTrim) {
+        const temp = document.createElement('canvas');
+        temp.width = img.width;
+        temp.height = img.height;
+        const ctx = temp.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        if (!shouldTrim) return temp;
+
+        const w = temp.width, h = temp.height;
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const bgR = data[0], bgG = data[1], bgB = data[2], bgA = data[3];
+        const isBg = (idx) => {
+          const a = data[idx + 3];
+          if (a < 16) return true;
+          if (bgA > 240) {
+            return (Math.abs(data[idx] - bgR) + Math.abs(data[idx + 1] - bgG) + Math.abs(data[idx + 2] - bgB)) < 24;
+          }
+          return false;
+        };
+
+        let top = 0, left = 0, right = w - 1, bottom = h - 1;
+        while (top < bottom) {
+          let empty = true;
+          for (let x = 0; x < w; x++) { if (!isBg((top * w + x) * 4)) { empty = false; break; } }
+          if (!empty) break;
+          top++;
+        }
+        while (bottom > top) {
+          let empty = true;
+          for (let x = 0; x < w; x++) { if (!isBg((bottom * w + x) * 4)) { empty = false; break; } }
+          if (!empty) break;
+          bottom--;
+        }
+        while (left < right) {
+          let empty = true;
+          for (let y = top; y <= bottom; y++) { if (!isBg((y * w + left) * 4)) { empty = false; break; } }
+          if (!empty) break;
+          left++;
+        }
+        while (right > left) {
+          let empty = true;
+          for (let y = top; y <= bottom; y++) { if (!isBg((y * w + right) * 4)) { empty = false; break; } }
+          if (!empty) break;
+          right--;
+        }
+
+        const tw = Math.max(1, right - left + 1);
+        const th = Math.max(1, bottom - top + 1);
+        const out = document.createElement('canvas');
+        out.width = tw;
+        out.height = th;
+        out.getContext('2d').drawImage(temp, left, top, tw, th, 0, 0, tw, th);
+        return out;
+      }
+
+      function stepDownResize(sourceCanvas, targetSize) {
+        const startSize = Math.max(
+          targetSize,
+          Math.pow(2, Math.ceil(Math.log2(Math.max(sourceCanvas.width, sourceCanvas.height))))
+        );
+        let cur = document.createElement('canvas');
+        cur.width = startSize;
+        cur.height = startSize;
+        const cCtx = cur.getContext('2d');
+        cCtx.imageSmoothingEnabled = true;
+        cCtx.imageSmoothingQuality = 'high';
+
+        const ratio = Math.min(startSize / sourceCanvas.width, startSize / sourceCanvas.height);
+        const drawW = Math.round(sourceCanvas.width * ratio);
+        const drawH = Math.round(sourceCanvas.height * ratio);
+        cCtx.drawImage(sourceCanvas, Math.floor((startSize - drawW) / 2), Math.floor((startSize - drawH) / 2), drawW, drawH);
+
+        let curSize = startSize;
+        while (curSize / 2 >= targetSize) {
+          const nextSize = Math.max(targetSize, Math.floor(curSize / 2));
+          const next = document.createElement('canvas');
+          next.width = nextSize;
+          next.height = nextSize;
+          const nCtx = next.getContext('2d');
+          nCtx.imageSmoothingEnabled = true;
+          nCtx.imageSmoothingQuality = 'high';
+          nCtx.drawImage(cur, 0, 0, nextSize, nextSize);
+          cur = next;
+          curSize = nextSize;
+          if (curSize === targetSize) break;
+        }
+        return cur;
+      }
+
+      function applyUnsharpMask(canvas, amountPercent) {
+        if (amountPercent <= 0) return;
+        const strength = (amountPercent / 100) * 0.85;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const srcData = ctx.getImageData(0, 0, w, h);
+        const dstData = ctx.createImageData(w, h);
+        const src = srcData.data, dst = dstData.data;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const a = src[idx + 3];
+            if (a === 0) { dst[idx + 3] = 0; continue; }
+            for (let c = 0; c < 3; c++) {
+              const center = src[idx + c];
+              const up = src[(Math.max(0, y - 1) * w + x) * 4 + c];
+              const down = src[(Math.min(h - 1, y + 1) * w + x) * 4 + c];
+              const left = src[(y * w + Math.max(0, x - 1)) * 4 + c];
+              const right = src[(y * w + Math.min(w - 1, x + 1)) * 4 + c];
+              const blur = (center * 4 + up + down + left + right) / 8;
+              dst[idx + c] = Math.min(255, Math.max(0, Math.round(center + (center - blur) * (strength * 2.5))));
+            }
+            dst[idx + 3] = a;
+          }
+        }
+        ctx.putImageData(dstData, 0, 0);
+      }
+
+      // Renders the solid Google Material "bookmark" badge at 16x supersampling (256x256 -> 16x16)
+      // for sub-pixel (<1px) anti-aliased outline + translucent sub-pixel white outer halo.
+      function renderMaterialBookmarkBadge16(opts) {
+        const SS = 16;
+        const S = 16 * SS;
+        const hi = document.createElement('canvas');
+        hi.width = S;
+        hi.height = S;
+        const ctx = hi.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        const outlinePx = 0.55;
+        const haloPx = 0.50;
+        const badgeW = 5.4;
+        const badgeH = 8.4;
+        const marginX = outlinePx + 0.15;
+        const marginY = outlinePx + 0.10;
+
+        const xFinal = opts.position === 'bottom-left' ? marginX : (16 - badgeW - marginX);
+        const yFinal = 16 - badgeH - marginY;
+
+        const x0 = xFinal * SS;
+        const y0 = yFinal * SS;
+        const w = badgeW * SS;
+        const h = badgeH * SS;
+        const r = Math.min(w, h) * 0.14;
+        const notchY = y0 + h - h * 0.22;
+
+        const path = new Path2D();
+        path.moveTo(x0 + r, y0);
+        path.lineTo(x0 + w - r, y0);
+        path.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+        path.lineTo(x0 + w, y0 + h);
+        path.lineTo(x0 + w / 2, notchY);
+        path.lineTo(x0, y0 + h);
+        path.lineTo(x0, y0 + r);
+        path.quadraticCurveTo(x0, y0, x0 + r, y0);
+        path.closePath();
+
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 2 * (outlinePx + haloPx) * SS;
+        ctx.stroke(path);
+
+        ctx.strokeStyle = opts.outlineColor || '#a08300';
+        ctx.lineWidth = 2 * outlinePx * SS;
+        ctx.stroke(path);
+
+        ctx.fillStyle = opts.fillColor || '#ffe675';
+        ctx.fill(path);
+
+        return stepDownResize(hi, 16);
+      }
+
+      function processIcon() {
+        if (!loadedImage) {
+          iconDataUrl16 = '';
+          els.preview16.classList.add('hidden');
+          els.empty16.classList.remove('hidden');
+          els.preview64.classList.add('hidden');
+          els.empty64.classList.remove('hidden');
+          els.barIconImg.classList.add('hidden');
+          els.barIconGlobe.classList.remove('hidden');
+          els.clearIconBtn.classList.add('hidden');
+          els.copyIconBtn.disabled = true;
+          els.iconMetaLabel.textContent = 'No icon uploaded';
+          return;
+        }
+
+        const trimmed = getTrimmedCanvas(loadedImage, state.autoTrim);
+        const canvas16 = stepDownResize(trimmed, 16);
+        applyUnsharpMask(canvas16, state.sharpen);
+
+        if (state.badgeEnabled) {
+          const badgeCanvas = renderMaterialBookmarkBadge16({
+            position: state.badgePos,
+            fillColor: state.badgeFill,
+            outlineColor: state.badgeOutline
+          });
+          canvas16.getContext('2d').drawImage(badgeCanvas, 0, 0);
+        }
+
+        iconDataUrl16 = canvas16.toDataURL('image/png');
+
+        els.preview16.src = iconDataUrl16;
+        els.preview64.src = iconDataUrl16;
+        els.barIconImg.src = iconDataUrl16;
+
+        els.preview16.classList.remove('hidden');
+        els.empty16.classList.add('hidden');
+        els.preview64.classList.remove('hidden');
+        els.empty64.classList.add('hidden');
+        els.barIconImg.classList.remove('hidden');
+        els.barIconGlobe.classList.add('hidden');
+        els.clearIconBtn.classList.remove('hidden');
+        els.copyIconBtn.disabled = false;
+
+        const badgeNote = state.badgeEnabled ? ' • badge' : '';
+        els.iconMetaLabel.textContent = `16×16 PNG • ${iconDataUrl16.length.toLocaleString()} chars${badgeNote}`;
+      }
+
+      function loadImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Select a valid image file.', true);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImage = img;
+            processIcon();
+            render();
+            showToast(`Loaded "${file.name || 'pasted image'}".`);
+          };
+          img.onerror = () => showToast('Could not read image file.', true);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // -----------------------------------------------------------------------
+      // BOOKMARKLET URI & NETSCAPE BOOKMARK HTML BUILDERS
+      // -----------------------------------------------------------------------
+      function getRawCode() {
+        return state.customJs.trim() || '(function(){})();';
+      }
+
+      function buildBookmarkletUri(opts) {
+        const includeCacheBust = opts && opts.cacheBust;
+        let code = getRawCode();
+        const hadPrefix = code.toLowerCase().startsWith('javascript:');
+        if (hadPrefix) {
+          code = code.slice('javascript:'.length).trim();
+        }
+
+        if (hadPrefix && /%[0-9A-Fa-f]{2}/.test(code)) {
+          try { code = decodeURIComponent(code); } catch (e) {}
+        }
+
+        code = code.replace(/\u00A0/g, ' ');
+
+        if (includeCacheBust && state.cacheBust) {
+          const token = (opts && opts.token) || cacheBustToken;
+          code = code + '/*cb:' + token + '*/';
+        }
+
+        if (state.b64Wrapper) {
+          const utf8 = encodeURIComponent(code).replace(/%([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+          return "javascript:(function(){eval(decodeURIComponent(escape(atob('" + btoa(utf8) + "'))));})();";
+        }
+
+        if (state.cleanEncode) {
+          code = code
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0 && !line.startsWith('//'))
+            .join(' ');
+
+          code = code
+            .replace(/%/g, '%25')
+            .replace(/#/g, '%23')
+            .replace(/"/g, '%22')
+            .replace(/</g, '%3C')
+            .replace(/>/g, '%3E')
+            .replace(/[^\x20-\x7E]/g, (ch) => encodeURIComponent(ch));
+        }
+
+        return 'javascript:' + code;
+      }
+
+      function getEffectiveExportTitle() {
+        const name = state.label.trim() || 'My Bookmarklet';
+        if (state.iconOnly && iconDataUrl16) return '';
+        return state.exportCaption.trim() || name;
+      }
+
+      function buildNetscapeBookmarkHtml(tokenOverride) {
+        const href = buildBookmarkletUri({ cacheBust: true, token: tokenOverride || cacheBustToken });
+        const title = getEffectiveExportTitle();
+        const ts = Math.floor(Date.now() / 1000);
+        const iconAttr = iconDataUrl16 ? ' ICON="' + iconDataUrl16 + '"' : '';
+        return [
+          '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+          '<!-- This is an automatically generated file.',
+          '     It will be read and overwritten.',
+          '     DO NOT EDIT! -->',
+          '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+          '<TITLE>Bookmarks</TITLE>',
+          '<H1>Bookmarks</H1>',
+          '<DL><p>',
+          '    <DT><A HREF="' + escapeHtml(href) + '" ADD_DATE="' + ts + '"' + iconAttr + '>' + escapeHtml(title) + '</A>',
+          '</DL><p>'
+        ].join('\n');
+      }
+
+      // -----------------------------------------------------------------------
+      // GENERATED STANDALONE INSTALLER PAGE (ADAPTIVE ORDER & CONCISE COPY)
+      // Contains zero builder or badge controls.
+      // -----------------------------------------------------------------------
+      function buildAdaptiveIntro(activeMethods, hasIcon) {
+        const first = activeMethods[0];
+        const second = activeMethods[1];
+        if (activeMethods.length === 1) {
+          if (first === 'import') {
+            return hasIcon
+              ? 'Follow the steps below to add this bookmark to Chrome with its custom icon.'
+              : 'Follow the steps below to import this bookmark into Chrome.';
+          }
+          if (first === 'drag') return 'Drag the button below onto your bookmarks bar to save it.';
+          return 'Copy the bookmark link below and add it to your bookmarks bar.';
+        }
+        if (first === 'import' && second === 'drag') {
+          return hasIcon
+            ? 'Import the file into Chrome for a custom icon, or drag the button to your bookmarks bar.'
+            : 'Import the bookmark file into Chrome, or drag the button to your bookmarks bar.';
+        }
+        if (first === 'drag' && second === 'import') {
+          return hasIcon
+            ? 'Drag the button to your bookmarks bar, or import the Chrome file for a custom icon.'
+            : 'Drag the button to your bookmarks bar, or import the bookmark file into Chrome.';
+        }
+        if (first === 'import' && second === 'copy') {
+          return hasIcon
+            ? 'Import the file into Chrome for a custom icon, or copy the link to set it up manually.'
+            : 'Import the bookmark file into Chrome, or copy the link to set it up manually.';
+        }
+        if (first === 'drag' && second === 'copy') {
+          return 'Drag the button to your bookmarks bar, or copy the link to set it up manually.';
+        }
+        return 'Copy the bookmark link to add it manually, or use another option below.';
+      }
+
+      function generateStandaloneInstallerHtml() {
+        const name = state.label.trim() || 'My Bookmarklet';
+        const safeName = escapeHtml(name);
+        const bothDownloadAndDrag = Boolean(state.methods.import && state.methods.drag);
+        const effectiveDragName = (bothDownloadAndDrag && state.dragLabel.trim()) ? state.dragLabel.trim() : name;
+        const safeDragName = escapeHtml(effectiveDragName);
+        const theme = THEMES[state.theme] || THEMES.blue;
+        const hasIcon = Boolean(iconDataUrl16);
+        const isIconOnly = Boolean(state.iconOnly && hasIcon);
+        const exportCaption = getEffectiveExportTitle();
+        const safeExportCaption = escapeHtml(exportCaption);
+        const baseUri = buildBookmarkletUri({ cacheBust: false });
+        const safeHrefAttr = escapeHtml(baseUri);
+        const slug = slugify(name);
+        const activeMethods = getActiveMethods();
+        const isSolo = activeMethods.length === 1;
+
+        const introText = state.description.trim() || buildAdaptiveIntro(activeMethods, hasIcon);
+
+        const sectionsHtml = activeMethods.map((methodId, idx) => {
+          const isPrimary = idx === 0;
+          const prefix = isSolo ? '' : 'Option ' + (idx + 1) + ': ';
+          const recPill = (!isSolo && isPrimary) ? '<span class="pill-tag">Recommended</span>' : '';
+          const cardClass = isPrimary ? 'method-card primary-method' : 'method-card';
+
+          if (methodId === 'import') {
+            const heading = prefix + (hasIcon ? 'Import into Chrome (Custom Icon)' : 'Import into Chrome');
+            const barPreviewHtml = hasIcon
+              ? `<div class="mini-bar-wrap" aria-label="Bookmarks bar preview">
+                   <span class="mini-bar-caption">Preview on Chrome&rsquo;s bookmarks bar:</span>
+                   <div class="mini-chrome-bar">
+                     <span class="mini-chip">
+                       <img src="${iconDataUrl16}" width="16" height="16" alt="">
+                       ${isIconOnly ? '' : '<span>' + safeExportCaption + '</span>'}
+                     </span>
+                     <span class="mini-chip ghost" aria-hidden="true">
+                       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>
+                       <span>Work</span>
+                     </span>
+                   </div>
+                 </div>`
+              : '';
+            const whyHtml = hasIcon
+              ? (isIconOnly
+                ? '<div class="why-box"><strong>Why download?</strong> Dragging only gives Chrome&rsquo;s default globe icon and needs a text label. Importing this file attaches a custom icon with no label &ndash; easy to recognize and saves bar space.</div>'
+                : '<div class="why-box"><strong>Why download?</strong> Dragging only gives Chrome&rsquo;s default globe icon. Importing this file attaches a custom icon so you can recognize it immediately on your bookmarks bar.</div>')
+              : '<div class="why-box"><strong>Why download?</strong> Chrome&rsquo;s bookmark import lets you install this bookmark from a file &ndash; and attach a custom favicon instead of Chrome&rsquo;s generic globe when an icon is included.</div>';
+            const btnClass = isPrimary ? 'primary-btn' : 'secondary-btn-lg';
+            return `
+        <section class="${cardClass}" aria-label="Import into Chrome">
+          <div class="method-head">
+            <h2>${heading}</h2>
+            ${recPill}
+          </div>
+          ${whyHtml}
+          ${barPreviewHtml}
+          <div class="cta-wrap">
+            <button type="button" id="download-bookmark-btn" class="${btnClass}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>Download Chrome Bookmark</span>
+            </button>
+            <div id="download-notice" class="notice" role="status">
+              File downloaded. Follow the steps below to import it into Chrome.
+            </div>
+          </div>
+          <ol class="steps-list">
+            <li>Click <strong>Download Chrome Bookmark</strong> above.</li>
+            <li>Open Chrome&rsquo;s Bookmark Manager: press <kbd>Ctrl+Shift+O</kbd> (Windows/Linux) or <kbd>Option+Cmd+B</kbd> (Mac), or go to <code>chrome://bookmarks</code>.</li>
+            <li>Click <strong>&#8942;</strong> (top right) &rarr; <strong>Import bookmarks</strong>, and select the downloaded file.</li>
+            <li>Open the <strong>Imported</strong> folder and drag the bookmark onto your <strong>Bookmarks bar</strong> (<kbd>Ctrl+Shift+B</kbd> or <kbd>Cmd+Shift+B</kbd> to show it). You can delete the empty folder afterward.</li>
+          </ol>
+        </section>`;
+          }
+
+          if (methodId === 'drag') {
+            const heading = prefix + 'Drag to Bookmarks Bar';
+            const dragBtnIconHtml = hasIcon
+              ? `<span class="drag-favicon"><img src="${iconDataUrl16}" width="16" height="16" alt=""></span>`
+              : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>`;
+            const linkClass = isPrimary ? 'bookmarklet-btn' : 'bookmarklet-btn secondary-drag';
+            return `
+        <section class="${cardClass}" aria-label="Drag to bookmarks bar">
+          <div class="method-head">
+            <h2>${heading}</h2>
+            ${recPill}
+          </div>
+          <div class="drop-zone">
+            <span class="drag-prompt">Drag this button onto your bookmarks bar</span>
+            <a id="bookmarklet-link" class="${linkClass}" href="${safeHrefAttr}" draggable="true">
+              ${dragBtnIconHtml}
+              <span>${safeDragName}</span>
+            </a>
+            <div id="click-notice" class="notice" role="status">
+              Don&rsquo;t click here &ndash; drag this button onto your bookmarks bar and release.
+            </div>
+          </div>
+          <ol class="steps-list">
+            <li>Show your bookmarks bar: <kbd>Ctrl+Shift+B</kbd> (Windows/Linux) or <kbd>Cmd+Shift+B</kbd> (Mac).</li>
+            <li>Drag <strong>${safeDragName}</strong> above onto the bar and release.</li>
+          </ol>
+        </section>`;
+          }
+
+          // methodId === 'copy'
+          const heading = prefix + 'Copy Bookmark Link';
+          const btnClass = isPrimary ? 'primary-btn' : 'secondary-btn-lg';
+          return `
+        <section class="${cardClass}" aria-label="Manual setup">
+          <div class="method-head">
+            <h2>${heading}</h2>
+            ${recPill}
+          </div>
+          <div class="cta-wrap">
+            <button type="button" id="copy-code-btn" class="${btnClass}">Copy Bookmark Link</button>
+          </div>
+          <ol class="steps-list">
+            <li>Click <strong>Copy Bookmark Link</strong> above.</li>
+            <li>Right-click your bookmarks bar &rarr; <strong>Add page</strong> (or <strong>Edit</strong> an existing bookmark).</li>
+            <li>Enter <strong>${safeName}</strong> as the Name, paste into <strong>URL</strong>, and click <strong>Save</strong>.</li>
+          </ol>
+        </section>`;
+        }).join('\n');
+
+        const jsBaseUri = JSON.stringify(baseUri).replace(/<\//g, '<\\/');
+        const jsIconData = JSON.stringify(iconDataUrl16).replace(/<\//g, '<\\/');
+        const jsExportTitle = JSON.stringify(exportCaption).replace(/<\//g, '<\\/');
+        const jsFilename = JSON.stringify(slug + '-chrome-bookmark.html').replace(/<\//g, '<\\/');
+        const jsCacheBust = state.cacheBust ? 'true' : 'false';
+        const faviconTag = hasIcon ? `\n  <link rel="icon" type="image/png" href="${iconDataUrl16}">` : '';
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${safeName} &ndash; Bookmarklet Installer</title>${faviconTag}
+  <style>
+    :root {
+      --primary: ${theme.primary};
+      --primary-hover: ${theme.hover};
+      --primary-light: ${theme.light};
+      --primary-border: ${theme.border};
+      --primary-text: ${theme.text};
+      --primary-shadow: ${theme.shadow};
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f4f6f9;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px 40px;
+      line-height: 1.55;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 620px;
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.08);
+      padding: 32px 28px;
+      align-self: flex-start;
+    }
+    .hero { text-align: center; margin-bottom: 22px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      color: var(--primary-text);
+      border: 1px solid var(--primary-border);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    .subtitle { font-size: 14.5px; color: #475569; max-width: 500px; margin: 0 auto; }
+    .method-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    .method-card:last-child { margin-bottom: 0; }
+    .method-card.primary-method {
+      background: #ffffff;
+      border-color: var(--primary-border);
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.07);
+    }
+    .method-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .method-head h2 { font-size: 15.5px; font-weight: 700; color: #0f172a; }
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary-text);
+      border: 1px solid var(--primary-border);
+    }
+    .mini-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .mini-bar-caption { font-size: 12px; color: #64748b; }
+    .mini-chrome-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f3f4;
+      border: 1px solid #dadce0;
+      border-radius: 9px;
+      padding: 6px 10px;
+    }
+    .mini-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      color: #202124;
+      font-weight: 500;
+    }
+    .mini-chip.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: #5f6368;
+      opacity: 0.55;
+      font-weight: 400;
+    }
+    .cta-wrap { text-align: center; margin-bottom: 14px; }
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 11px;
+      cursor: pointer;
+      box-shadow: 0 8px 16px -4px var(--primary-shadow);
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .primary-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .primary-btn:active { transform: translateY(0); }
+    .secondary-btn-lg {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .secondary-btn-lg:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .why-box {
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      color: #1e293b;
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .drop-zone {
+      background: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 13px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .drop-zone:hover { border-color: var(--primary); background: var(--primary-light); }
+    .drag-prompt {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 11px;
+    }
+    .bookmarklet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: 11px;
+      box-shadow: 0 8px 16px -4px var(--primary-shadow);
+      cursor: grab;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .bookmarklet-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .bookmarklet-btn:active { cursor: grabbing; transform: translateY(0); }
+    .bookmarklet-btn.secondary-drag {
+      background: #ffffff;
+      color: var(--primary-text);
+      border: 1.5px solid var(--primary-border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .bookmarklet-btn.secondary-drag:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+    }
+    .drag-favicon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.95);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .steps-list {
+      padding-left: 20px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .steps-list li + li { margin-top: 6px; }
+    code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #0f172a;
+    }
+    kbd {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #0f172a;
+    }
+    .notice {
+      display: none;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--primary-text);
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      padding: 8px 12px;
+      border-radius: 9px;
+      text-align: center;
+    }
+    @media (max-width: 500px) {
+      .card { padding: 24px 18px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="hero">
+      <div class="badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+        </svg>
+        Bookmarklet Installer
+      </div>
+      <h1>${safeName}</h1>
+      <p class="subtitle">${escapeHtml(introText)}</p>
+    </div>
+    ${sectionsHtml}
+  </main>
+
+  <script>
+    (function () {
+      const baseBookmarkletUri = ${jsBaseUri};
+      const iconDataUrl = ${jsIconData};
+      const exportTitle = ${jsExportTitle};
+      const exportFilename = ${jsFilename};
+      const useCacheBust = ${jsCacheBust};
+
+      function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      const link = document.getElementById('bookmarklet-link');
+      const clickNotice = document.getElementById('click-notice');
+      if (link) {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (clickNotice) clickNotice.style.display = 'block';
+        });
+      }
+
+      const dlBtn = document.getElementById('download-bookmark-btn');
+      const dlNotice = document.getElementById('download-notice');
+      if (dlBtn) {
+        dlBtn.addEventListener('click', function () {
+          let href = baseBookmarkletUri;
+          if (useCacheBust) {
+            href = href + '/*cb:' + Date.now().toString(36) + '*/';
+          }
+          const ts = Math.floor(Date.now() / 1000);
+          const iconAttr = iconDataUrl ? ' ICON="' + iconDataUrl + '"' : '';
+          const html = [
+            '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+            '<!-- This is an automatically generated file.',
+            '     It will be read and overwritten.',
+            '     DO NOT EDIT! -->',
+            '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+            '<TITLE>Bookmarks</TITLE>',
+            '<H1>Bookmarks</H1>',
+            '<DL><p>',
+            '    <DT><A HREF="' + escAttr(href) + '" ADD_DATE="' + ts + '"' + iconAttr + '>' + escAttr(exportTitle) + '</A>',
+            '</DL><p>'
+          ].join('\\n');
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = exportFilename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          if (dlNotice) dlNotice.style.display = 'block';
+        });
+      }
+
+      const copyBtn = document.getElementById('copy-code-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          const done = function () {
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () { copyBtn.textContent = orig; }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(baseBookmarkletUri).then(done, function () {
+              const ta = document.createElement('textarea');
+              ta.value = baseBookmarkletUri;
+              ta.style.cssText = 'position:fixed;opacity:0;';
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); done(); } catch (e) {}
+              document.body.removeChild(ta);
+            });
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = baseBookmarkletUri;
+            ta.style.cssText = 'position:fixed;opacity:0;';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+      }
+    })();
+  <\/script>
+</body>
+</html>`;
+      }
+
+      // -----------------------------------------------------------------------
+      // RENDER UI & SYNC PREVIEWS
+      // -----------------------------------------------------------------------
+      function updateAdaptiveSummary() {
+        const active = getActiveMethods();
+        const labels = active.map((id, i) => {
+          const lbl = METHOD_META[id].shortLabel;
+          return (active.length >= 2 && i === 0) ? lbl + ' (Recommended)' : lbl;
+        });
+        els.adaptiveSummary.textContent = 'Order: ' + labels.join(' → ');
+      }
+
+      function render() {
+        const name = state.label.trim() || 'My Bookmarklet';
+        const bothDownloadAndDrag = Boolean(state.methods.import && state.methods.drag);
+        const dragDisplayName = (bothDownloadAndDrag && state.dragLabel.trim()) ? state.dragLabel.trim() : name;
+        const theme = THEMES[state.theme] || THEMES.blue;
+
+        els.dragLabelGroup.classList.toggle('hidden', !bothDownloadAndDrag);
+
+        const rawCode = getRawCode();
+        els.codeStats.textContent = rawCode.length.toLocaleString() + ' chars';
+
+        const effectiveTitle = getEffectiveExportTitle();
+        els.exportCaptionGroup.classList.toggle('hidden', state.iconOnly);
+        els.iconOnlyFallbackNote.classList.toggle('hidden', !(state.iconOnly && !iconDataUrl16));
+
+        if (effectiveTitle) {
+          els.barChipLabel.textContent = effectiveTitle;
+          els.barChipLabel.classList.remove('hidden');
+        } else {
+          els.barChipLabel.textContent = '';
+          els.barChipLabel.classList.add('hidden');
+        }
+        els.chromeBar.classList.toggle('dark', state.barTheme === 'dark');
+        els.barThemeLight.classList.toggle('active', state.barTheme === 'light');
+        els.barThemeDark.classList.toggle('active', state.barTheme === 'dark');
+
+        const dragUri = buildBookmarkletUri({ cacheBust: false });
+        els.liveDragBtn.href = dragUri;
+        els.liveDragLabel.textContent = dragDisplayName;
+        if (iconDataUrl16) {
+          els.liveDragIconWrap.innerHTML = '<img src="' + iconDataUrl16 + '" width="14" height="14" alt="">';
+        } else {
+          els.liveDragIconWrap.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + theme.primary + '"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
+        }
+
+        els.badgeControls.classList.toggle('hidden', !state.badgeEnabled);
+
+        updateAdaptiveSummary();
+
+        const installerHtml = generateStandaloneInstallerHtml();
+        const bookmarkHtml = buildNetscapeBookmarkHtml();
+
+        els.previewIframe.srcdoc = installerHtml;
+        els.sourceInstaller.textContent = installerHtml;
+        els.sourceBookmark.textContent = bookmarkHtml;
+      }
+
+      function setActiveTab(tab) {
+        els.tabPreview.classList.toggle('active', tab === 'preview');
+        els.tabInstallerSrc.classList.toggle('active', tab === 'installer-src');
+        els.tabBookmarkSrc.classList.toggle('active', tab === 'bookmark-src');
+        els.previewIframe.classList.toggle('hidden', tab !== 'preview');
+        els.sourceInstaller.classList.toggle('hidden', tab !== 'installer-src');
+        els.sourceBookmark.classList.toggle('hidden', tab !== 'bookmark-src');
+      }
+
+      // -----------------------------------------------------------------------
+      // EVENT LISTENERS
+      // -----------------------------------------------------------------------
+      els.label.addEventListener('input', (e) => { state.label = e.target.value; render(); });
+      els.dragLabel.addEventListener('input', (e) => { state.dragLabel = e.target.value; render(); });
+      els.js.addEventListener('input', (e) => { state.customJs = e.target.value; render(); });
+      els.desc.addEventListener('input', (e) => { state.description = e.target.value; render(); });
+
+      document.querySelectorAll('.theme-swatch').forEach((swatch) => {
+        swatch.addEventListener('click', () => {
+          state.theme = swatch.dataset.theme;
+          document.querySelectorAll('.theme-swatch').forEach((s) => s.classList.toggle('active', s === swatch));
+          render();
+        });
+      });
+
+      els.cleanEncode.addEventListener('change', (e) => { state.cleanEncode = e.target.checked; render(); });
+      els.cacheBust.addEventListener('change', (e) => {
+        state.cacheBust = e.target.checked;
+        cacheBustToken = Date.now().toString(36);
+        render();
+      });
+      els.b64Wrapper.addEventListener('change', (e) => { state.b64Wrapper = e.target.checked; render(); });
+
+      // Upload, drag-and-drop, global paste
+      els.dropZone.addEventListener('click', () => els.fileInput.click());
+      els.dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.fileInput.click(); }
+      });
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) loadImageFile(e.target.files[0]);
+      });
+      els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.classList.add('dragover'); });
+      els.dropZone.addEventListener('dragleave', () => els.dropZone.classList.remove('dragover'));
+      els.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        els.dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+      });
+
+      window.addEventListener('paste', (e) => {
+        const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData) || {}).items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              loadImageFile(file);
+              e.preventDefault();
+            }
+            break;
+          }
+        }
+      });
+
+      els.clearIconBtn.addEventListener('click', () => {
+        loadedImage = null;
+        els.fileInput.value = '';
+        processIcon();
+        render();
+        showToast('Icon cleared.');
+      });
+
+      els.barThemeLight.addEventListener('click', () => { state.barTheme = 'light'; render(); });
+      els.barThemeDark.addEventListener('click', () => { state.barTheme = 'dark'; render(); });
+
+      els.autoTrim.addEventListener('change', (e) => { state.autoTrim = e.target.checked; processIcon(); render(); });
+      els.sharpen.addEventListener('input', (e) => {
+        state.sharpen = parseInt(e.target.value, 10) || 0;
+        els.sharpenVal.textContent = state.sharpen + '%';
+        processIcon();
+        render();
+      });
+
+      // Builder-only Material bookmark badge controls
+      els.badgeEnabled.addEventListener('change', (e) => {
+        state.badgeEnabled = e.target.checked;
+        processIcon();
+        render();
+      });
+
+      document.querySelectorAll('[data-badge-pos]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.badgePos = btn.dataset.badgePos;
+          document.querySelectorAll('[data-badge-pos]').forEach((b) => b.classList.toggle('active', b === btn));
+          processIcon();
+          render();
+        });
+      });
+
+      els.badgeFillPicker.addEventListener('input', (e) => {
+        state.badgeFill = e.target.value.toLowerCase();
+        els.badgeFillHex.value = state.badgeFill;
+        processIcon();
+        render();
+      });
+      els.badgeFillHex.addEventListener('input', (e) => {
+        const hex = normalizeHex(e.target.value, null);
+        if (hex) {
+          state.badgeFill = hex;
+          els.badgeFillPicker.value = hex;
+          processIcon();
+          render();
+        }
+      });
+
+      els.badgeOutlinePicker.addEventListener('input', (e) => {
+        state.badgeOutline = e.target.value.toLowerCase();
+        els.badgeOutlineHex.value = state.badgeOutline;
+        processIcon();
+        render();
+      });
+      els.badgeOutlineHex.addEventListener('input', (e) => {
+        const hex = normalizeHex(e.target.value, null);
+        if (hex) {
+          state.badgeOutline = hex;
+          els.badgeOutlinePicker.value = hex;
+          processIcon();
+          render();
+        }
+      });
+
+      els.resetBadgeBtn.addEventListener('click', () => {
+        state.badgePos = 'bottom-right';
+        state.badgeFill = '#ffe675';
+        state.badgeOutline = '#a08300';
+        els.badgeFillPicker.value = '#ffe675';
+        els.badgeFillHex.value = '#ffe675';
+        els.badgeOutlinePicker.value = '#a08300';
+        els.badgeOutlineHex.value = '#a08300';
+        document.querySelectorAll('[data-badge-pos]').forEach((b) => b.classList.toggle('active', b.dataset.badgePos === 'bottom-right'));
+        processIcon();
+        render();
+        showToast('Badge reset to #ffe675 / #a08300.');
+      });
+
+      els.iconOnly.addEventListener('change', (e) => { state.iconOnly = e.target.checked; render(); });
+      els.exportCaption.addEventListener('input', (e) => { state.exportCaption = e.target.value; render(); });
+
+      // Direct export & quick test actions
+      els.liveDragBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        showToast('Drag this chip onto your bookmarks bar instead of clicking.');
+      });
+
+      els.directBookmarkBtn.addEventListener('click', () => {
+        cacheBustToken = Date.now().toString(36);
+        const html = buildNetscapeBookmarkHtml(cacheBustToken);
+        const filename = slugify(state.label) + '-chrome-bookmark.html';
+        downloadFile(filename, html, 'text/html;charset=utf-8');
+        render();
+        showToast('Downloaded ' + filename + '.');
+      });
+
+      els.copyUriBtn.addEventListener('click', () => {
+        copyText(buildBookmarkletUri({ cacheBust: false }), 'Bookmarklet URL');
+      });
+
+      els.copyIconBtn.addEventListener('click', () => {
+        if (!iconDataUrl16) return;
+        copyText(iconDataUrl16, '16×16 PNG Data URL');
+      });
+
+      // Output tabs & installer actions
+      els.tabPreview.addEventListener('click', () => setActiveTab('preview'));
+      els.tabInstallerSrc.addEventListener('click', () => setActiveTab('installer-src'));
+      els.tabBookmarkSrc.addEventListener('click', () => setActiveTab('bookmark-src'));
+
+      els.downloadInstallerBtn.addEventListener('click', () => {
+        const html = generateStandaloneInstallerHtml();
+        const filename = slugify(state.label) + '-installer.html';
+        downloadFile(filename, html, 'text/html;charset=utf-8');
+        showToast('Downloaded ' + filename + '.');
+      });
+
+      els.copyInstallerBtn.addEventListener('click', () => {
+        copyText(generateStandaloneInstallerHtml(), 'Installer HTML');
+      });
+
+      els.openTabBtn.addEventListener('click', () => {
+        const blob = new Blob([generateStandaloneInstallerHtml()], { type: 'text/html;charset=utf-8' });
+        window.open(URL.createObjectURL(blob), '_blank', 'noopener,noreferrer');
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        Object.assign(state, createDefaultState());
+        loadedImage = null;
+        els.fileInput.value = '';
+        els.label.value = state.label;
+        els.dragLabel.value = state.dragLabel;
+        els.js.value = state.customJs;
+        els.desc.value = state.description;
+        els.cleanEncode.checked = state.cleanEncode;
+        els.cacheBust.checked = state.cacheBust;
+        els.b64Wrapper.checked = state.b64Wrapper;
+        els.autoTrim.checked = state.autoTrim;
+        els.sharpen.value = String(state.sharpen);
+        els.sharpenVal.textContent = state.sharpen + '%';
+        els.badgeEnabled.checked = state.badgeEnabled;
+        els.badgeFillPicker.value = state.badgeFill;
+        els.badgeFillHex.value = state.badgeFill;
+        els.badgeOutlinePicker.value = state.badgeOutline;
+        els.badgeOutlineHex.value = state.badgeOutline;
+        els.iconOnly.checked = state.iconOnly;
+        els.exportCaption.value = state.exportCaption;
+        document.querySelectorAll('.theme-swatch').forEach((s) => s.classList.toggle('active', s.dataset.theme === state.theme));
+        document.querySelectorAll('[data-badge-pos]').forEach((b) => b.classList.toggle('active', b.dataset.badgePos === state.badgePos));
+        processIcon();
+        renderMethodList();
+        render();
+        showToast('Reset to defaults.');
+      });
+
+      // Initialize
+      els.js.value = state.customJs;
+      processIcon();
+      renderMethodList();
+      render();
+    })();
+  </script>
 </body>
 </html>
